@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="panel">
+  {% call panel_header("Camera Fleet Inventory", "Manage optical, thermal FLIR, and LiDAR-fusion trackside camera streams") %}
+    <button type="button" class="btn btn-sm btn-primary" onclick="RailGuard.openAddCameraModal()">+ Register Camera</button>
+  {% endcall %}
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Camera ID</th>
+          <th>Location Name</th>
+          <th>Sector / Milepost</th>
+          <th>Sensor Type</th>
+          <th>Stream Spec</th>
+          <th>Status</th>
+          <th>Stream Toggle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cam in cameras %}
+        <tr data-cam-row="{{ cam.id }}">
+          <td class="mono" style="font-weight:700;color:var(--text-primary);">{{ cam.id }}</td>
+          <td>{{ cam.name }}</td>
+          <td class="mono">{{ cam.sector }} • {{ cam.milepost }}</td>
+          <td>{{ cam.type }}</td>
+          <td class="mono cam-spec-cell">{{ cam.resolution }} • {{ cam.fps }} FPS • {{ cam.bitrate }}</td>
+          <td class="cam-status-cell">
+            {% if cam.status == 'online' %}{{ status_badge('ONLINE', 'green') }}
+            {% elif cam.status == 'critical' %}{{ status_badge('ALERT', 'red', true) }}
+            {% elif cam.status == 'warning' or cam.status == 'degraded' %}{{ status_badge(cam.status|upper, 'orange') }}
+            {% else %}{{ status_badge('OFFLINE', 'neutral') }}{% endif %}
+          </td>
+          <td>
+            <label class="switch">
+              <input type="checkbox" {% if cam.status != 'offline' %}checked{% endif %} onchange="RailGuard.toggleCamera('{{ cam.id }}', this)">
+              <span class="switch-slider"></span>
+            </label>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

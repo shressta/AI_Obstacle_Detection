@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge, progress_bar %}
+
+{% block content %}
+<section class="stats-grid-4">
+  {% for n in nodes %}
+  <div class="panel" style="padding:15px;">
+    <div class="flex-between">
+      <span class="mono" style="font-weight:700;font-size:12.5px;">{{ n.node }}</span>
+      {% if n.status == 'online' %}{{ status_badge('HEALTHY', 'green') }}{% else %}{{ status_badge('LOAD HIGH', 'orange') }}{% endif %}
+    </div>
+    <div class="text-muted" style="font-size:11.5px;">{{ n.hardware }}</div>
+    {{ progress_bar("GPU Utilization", n.gpu, "orange" if n.gpu > 75 else "blue") }}
+    {{ progress_bar("CPU Load", n.cpu, "green") }}
+    {{ progress_bar("Memory / VRAM", n.ram, "blue") }}
+    <div class="flex-between mono" style="font-size:11.5px;border-top:1px solid var(--border-subtle);padding-top:8px;">
+      <span>Temp: {{ n.temp_c }}°C</span>
+      <span class="text-green">{{ n.fps }} FPS</span>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="grid-12">
+  <div class="panel col-7">
+    {{ panel_header("Cluster Telemetry Stream", "Simulated GPU & inference throughput over time") }}
+    <div class="chart-box">
+      <canvas id="systemHealthChart"></canvas>
+    </div>
+  </div>
+  <div class="panel col-5">
+    {{ panel_header("Core Pipeline Services", "Sub-system heartbeat status") }}
+    <div class="stack-sm">
+      <div class="kv-box flex-between"><div><div style="font-weight:600;">Flask Control Dashboard UI</div><div class="text-muted" style="font-size:11px;">WSGI HTTP Port 5000</div></div>{{ status_badge('RUNNING', 'green') }}</div>
+      <div class="kv-box flex-between"><div><div style="font-weight:600;">YOLO Detection Engine</div><div class="text-muted" style="font-size:11px;">Phase 2 Integration Hook</div></div>{{ status_badge('STANDBY UI', 'blue') }}</div>
+      <div class="kv-box flex-between"><div><div style="font-weight:600;">OpenCV RTSP Ingest</div><div class="text-muted" style="font-size:11px;">Phase 2 Integration Hook</div></div>{{ status_badge('STANDBY UI', 'blue') }}</div>
+      <div class="kv-box flex-between"><div><div style="font-weight:600;">PTC Signal Interlock Broker</div><div class="text-muted" style="font-size:11px;">Fail-safe Heartbeat 12ms</div></div>{{ status_badge('NOMINAL', 'green') }}</div>
+    </div>
+  </div>
+</section>
+{% endblock %}

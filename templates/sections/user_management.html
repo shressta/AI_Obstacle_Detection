@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="grid-12">
+  <div class="panel col-8">
+    {% call panel_header("Control Room Operators & RBAC", "Authorized railway safety personnel and shift assignments") %}
+      <button type="button" class="btn btn-sm btn-primary" onclick="RailGuard.openInviteUserModal()">+ Add Operator</button>
+    {% endcall %}
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Operator</th><th>Role</th><th>Shift</th><th>2FA</th><th>Status</th><th>Last Login</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>
+              <div style="font-weight:600;color:var(--text-primary);">{{ u.name }}</div>
+              <div class="text-muted" style="font-size:11px;">{{ u.email }}</div>
+            </td>
+            <td>{{ u.role }}</td>
+            <td class="mono">{{ u.shift }}</td>
+            <td>{% if u.mfa %}{{ status_badge('ENABLED', 'green') }}{% else %}{{ status_badge('PENDING', 'orange') }}{% endif %}</td>
+            <td>{% if u.status == 'Active' %}{{ status_badge('ACTIVE', 'green') }}{% else %}{{ status_badge(u.status|upper, 'blue') }}{% endif %}</td>
+            <td class="mono">{{ u.last_login }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel col-4">
+    {{ panel_header("Role Permission Matrix", "Safety-critical privilege boundaries") }}
+    <div class="stack-sm">
+      <div class="kv-box">
+        <div class="flex-between"><strong>Control Room Chief</strong>{{ status_badge('FULL', 'red') }}</div>
+        <div class="text-muted" style="font-size:11.5px;margin-top:4px;">E-Stop Override, Signal Interlock, User Admin, AI Calibration</div>
+      </div>
+      <div class="kv-box">
+        <div class="flex-between"><strong>Signal Operator</strong>{{ status_badge('OPS', 'orange') }}</div>
+        <div class="text-muted" style="font-size:11.5px;margin-top:4px;">Alert Triage, Caution Speeds, Live CCTV, Braking Sim</div>
+      </div>
+      <div class="kv-box">
+        <div class="flex-between"><strong>AI Safety Engineer</strong>{{ status_badge('TECH', 'blue') }}</div>
+        <div class="text-muted" style="font-size:11.5px;margin-top:4px;">Model Thresholds, Camera Streams, System Health Diagnostics</div>
+      </div>
+      <div class="kv-box">
+        <div class="flex-between"><strong>Safety Auditor</strong>{{ status_badge('READ', 'green') }}</div>
+        <div class="text-muted" style="font-size:11.5px;margin-top:4px;">Detection History, Compliance Reports &amp; Analytics Export</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

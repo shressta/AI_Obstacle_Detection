@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="panel">
+  {% call panel_header("Analytics Overview", "Corridor hazard metrics, sector breakdown, and 7-day trend") %}
+    <a href="{{ url_for('dashboard.reports') }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-file-shield"></i> Open Reports</a>
+  {% endcall %}
+
+  <div class="stats-grid-4">
+    <div class="stat-card tone-blue">
+      <div class="stat-card-top"><span class="stat-label">30-Day Near-Miss Prevented</span>{{ status_badge('VERIFIED', 'green') }}</div>
+      <div class="stat-value mono">19</div>
+      <div class="stat-footer"><span class="stat-subtext">Automatic signal holds triggered &gt; 350m out</span></div>
+    </div>
+    <div class="stat-card tone-green">
+      <div class="stat-card-top"><span class="stat-label">Mean Alert Response Time</span>{{ status_badge('-18%', 'green') }}</div>
+      <div class="stat-value mono">3.8 s</div>
+      <div class="stat-footer"><span class="stat-subtext">Target SLA: &lt; 6.0 seconds</span></div>
+    </div>
+    <div class="stat-card tone-orange">
+      <div class="stat-card-top"><span class="stat-label">Peak Hazard Window</span>{{ status_badge('DUSK', 'orange') }}</div>
+      <div class="stat-value mono">17:00–20:00</div>
+      <div class="stat-footer"><span class="stat-subtext">Highest crossing &amp; wildlife activity</span></div>
+    </div>
+    <div class="stat-card tone-blue">
+      <div class="stat-card-top"><span class="stat-label">Corridor Uptime SLA</span>{{ status_badge('99.94%', 'green') }}</div>
+      <div class="stat-value mono">99.94%</div>
+      <div class="stat-footer"><span class="stat-subtext">Exceeds enterprise rail safety benchmark</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-12">
+  <div class="panel col-7">
+    {{ panel_header("Sector Hazard Breakdown", "Total obstacle detections vs critical escalations per corridor sector") }}
+    <div class="chart-box">
+      <canvas id="analyticsSectorChart"></canvas>
+    </div>
+  </div>
+  <div class="panel col-5">
+    {{ panel_header("Weekly Safety Trend", "7-day detection volume & false-positive reduction") }}
+    <div class="chart-box">
+      <canvas id="analyticsTrendChart"></canvas>
+    </div>
+  </div>
+</section>
+
+<script id="analyticsDataPayload" type="application/json">
+  {{ {"activity": activity_data, "classification": classification_data}|tojson }}
+</script>
+{% endblock %}

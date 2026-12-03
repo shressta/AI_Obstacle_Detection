@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="panel">
+  {{ panel_header("Control Room System Configuration", "Configure alert thresholds, notification routing, and display preferences") }}
+
+  <div class="tabs-bar" id="settingsTabs">
+    <button type="button" class="tab-btn active" data-tab="tabThresholds">Alert Thresholds</button>
+    <button type="button" class="tab-btn" data-tab="tabNotifications">Notification Channels</button>
+    <button type="button" class="tab-btn" data-tab="tabIntegration">AI Integration Hooks</button>
+    <button type="button" class="tab-btn" data-tab="tabDisplay">Control-Room Display</button>
+  </div>
+
+  <div class="tab-pane active" id="tabThresholds">
+    <div class="form-grid" style="margin-top:8px;">
+      <div class="field">
+        <label class="field-label">Critical Distance Threshold (meters)</label>
+        <input type="number" class="input mono" value="500">
+      </div>
+      <div class="field">
+        <label class="field-label">Warning Distance Threshold (meters)</label>
+        <input type="number" class="input mono" value="1100">
+      </div>
+      <div class="field">
+        <label class="field-label">Auto-Hold Signal TTC Threshold (seconds)</label>
+        <input type="number" class="input mono" value="20">
+      </div>
+      <div class="field">
+        <label class="field-label">Minimum AI Confidence for Auto-Alert (%)</label>
+        <input type="number" class="input mono" value="85">
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="tabNotifications">
+    <div class="stack-md" style="margin-top:8px;">
+      <div class="kv-box flex-between">
+        <div><div style="font-weight:600;">Cab Signaling &amp; PTC Radio Dispatch</div><div class="text-muted" style="font-size:11.5px;">Immediate locomotive warning on Critical Obstruction</div></div>
+        <label class="switch"><input type="checkbox" checked><span class="switch-slider"></span></label>
+      </div>
+      <div class="kv-box flex-between">
+        <div><div style="font-weight:600;">Level Crossing Acoustic Siren &amp; Gate Lock</div><div class="text-muted" style="font-size:11.5px;">Trigger crossing alarm when vehicle stalls &gt; 4s</div></div>
+        <label class="switch"><input type="checkbox" checked><span class="switch-slider"></span></label>
+      </div>
+      <div class="kv-box flex-between">
+        <div><div style="font-weight:600;">SMS / Pager Duty Escalation</div><div class="text-muted" style="font-size:11.5px;">Notify Shift Chief if alert unacknowledged &gt; 15s</div></div>
+        <label class="switch"><input type="checkbox" checked><span class="switch-slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="tabIntegration">
+    <div class="stack-md" style="margin-top:8px;">
+      <div class="kv-box">
+        <div class="flex-between"><strong>Phase 2 Backend Binding Status</strong>{{ status_badge('UNLINKED (UI ONLY)', 'blue') }}</div>
+        <p class="text-secondary" style="font-size:12.5px;margin:8px 0 0;">Existing YOLO detection and OpenCV scripts remain untouched. Configure future WebSocket / MJPEG stream endpoints below when ready for Phase 2.</p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label class="field-label">Video Stream Endpoint (Placeholder)</label>
+          <input type="text" class="input mono" value="/video_feed/&lt;camera_id&gt;" readonly>
+        </div>
+        <div class="field">
+          <label class="field-label">Telemetry Stream Endpoint (Placeholder)</label>
+          <input type="text" class="input mono" value="/api/v1/detections/live" readonly>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane" id="tabDisplay">
+    <div class="stack-md" style="margin-top:8px;">
+      <div class="kv-box flex-between">
+        <div><div style="font-weight:600;">Telemetry Refresh Cadence</div><div class="text-muted" style="font-size:11.5px;">UI simulation tick interval</div></div>
+        <select class="select" style="width:160px;">
+          <option>1 second (Live)</option>
+          <option selected>3 seconds (Balanced)</option>
+          <option>10 seconds (Low CPU)</option>
+        </select>
+      </div>
+      <div class="kv-box flex-between">
+        <div><div style="font-weight:600;">Audible Critical Alert Chime</div><div class="text-muted" style="font-size:11.5px;">Control-room console audio cue</div></div>
+        <label class="switch"><input type="checkbox"><span class="switch-slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="flex-between">
+    <span class="text-muted" style="font-size:12px;">Changes are saved in UI session preview mode.</span>
+    <button type="button" class="btn btn-primary" onclick="RailGuard.showToast('Control-room configuration saved (UI Preview)', 'green')">Save Configuration</button>
+  </div>
+</section>
+{% endblock %}

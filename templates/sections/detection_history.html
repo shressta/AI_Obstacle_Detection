@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="panel">
+  {% call panel_header("Historical Detection Log", "Search, filter, and export verified AI railway obstacle detections") %}
+    <div class="flex-row">
+      <input type="search" id="historySearch" class="input" placeholder="Search event, camera, class..." style="min-width:220px;">
+      <select id="historyRiskFilter" class="select">
+        <option value="all">All Risk Levels</option>
+        <option value="Critical">Critical</option>
+        <option value="Warning">Warning</option>
+        <option value="Low">Low</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-primary" id="exportHistoryCsvBtn">Export CSV</button>
+    </div>
+  {% endcall %}
+
+  <div class="table-wrap">
+    <table class="data-table" id="historyTable">
+      <thead>
+        <tr>
+          <th>Event ID</th>
+          <th>Timestamp</th>
+          <th>Camera / Sector</th>
+          <th>Object Class</th>
+          <th>Confidence</th>
+          <th>Distance</th>
+          <th>Risk</th>
+          <th>Automated / Operator Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in history %}
+        <tr data-risk="{{ row.risk }}">
+          <td class="mono" style="font-weight:700;color:var(--text-primary);">{{ row.event_id }}</td>
+          <td class="mono">{{ row.timestamp }}</td>
+          <td><span class="mono">{{ row.camera }}</span> • {{ row.sector }}</td>
+          <td style="font-weight:600;color:var(--text-primary);">{{ row.class_name }}</td>
+          <td class="mono">{{ row.confidence }}%</td>
+          <td class="mono">{{ row.distance_m }}m</td>
+          <td>
+            {% if row.risk == 'Critical' %}{{ status_badge('CRITICAL', 'red') }}
+            {% elif row.risk == 'Warning' %}{{ status_badge('WARNING', 'orange') }}
+            {% else %}{{ status_badge('LOW', 'green') }}{% endif %}
+          </td>
+          <td>{{ row.action }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,77 @@
+{# Reusable UI macros for RailGuard AI Control Room (Font Awesome 6 + Enterprise Components) #}
+
+{% macro icon(name, size=16) %}
+  {% set fa_map = {
+    'grid': 'fa-solid fa-gauge-high',
+    'video': 'fa-solid fa-video',
+    'cpu': 'fa-solid fa-microchip',
+    'track': 'fa-solid fa-road',
+    'radar': 'fa-solid fa-crosshairs',
+    'alert': 'fa-solid fa-triangle-exclamation',
+    'gauge': 'fa-solid fa-stopwatch',
+    'history': 'fa-solid fa-clock-rotate-left',
+    'chart': 'fa-solid fa-chart-line',
+    'camera': 'fa-solid fa-camera',
+    'users': 'fa-solid fa-users-gear',
+    'activity': 'fa-solid fa-heart-pulse',
+    'settings': 'fa-solid fa-sliders',
+    'layers': 'fa-solid fa-layer-group',
+    'shield': 'fa-solid fa-shield-halved',
+    'target': 'fa-solid fa-bullseye',
+    'zap': 'fa-solid fa-bolt'
+  } %}
+  {% set cls = name if 'fa-' in name else fa_map.get(name, 'fa-solid fa-circle-dot') %}
+  <i class="{{ cls }} ui-fa-icon" style="font-size: {{ size }}px;" aria-hidden="true"></i>
+{% endmacro %}
+
+{% macro status_badge(text, tone='neutral', pulse=false) %}
+<span class="badge badge-{{ tone }}">
+  {% if pulse %}<span class="pulse-dot"></span>{% endif %}
+  {{ text }}
+</span>
+{% endmacro %}
+
+{% macro stat_card(card) %}
+<article class="stat-card tone-{{ card.tone }}" data-stat-id="{{ card.id }}">
+  <div class="stat-card-top">
+    <span class="stat-label">{{ card.label }}</span>
+    <span class="stat-icon-wrap tone-{{ card.tone }}">{{ icon(card.icon, 15) }}</span>
+  </div>
+  <div class="stat-value-row">
+    <span class="stat-value mono">{{ card.value }}</span>
+    <span class="stat-delta tone-{{ card.tone }}">{{ card.delta }}</span>
+  </div>
+  <div class="stat-footer">
+    <span class="stat-delta-label">{{ card.delta_label }}</span>
+    <span class="stat-subtext">{{ card.subtext }}</span>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro panel_header(title, subtitle='', badge_text='', badge_tone='neutral', icon_name='') %}
+<div class="panel-header">
+  <div class="panel-title-group">
+    <h2 class="panel-title">
+      {% if icon_name %}<i class="{{ icon_name }} text-blue" style="margin-right:7px;" aria-hidden="true"></i>{% endif %}
+      {{ title }}
+    </h2>
+    {% if subtitle %}<p class="panel-subtitle">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="panel-actions">
+    {% if badge_text %}{{ status_badge(badge_text, badge_tone) }}{% endif %}
+    {% if caller is defined %}{{ caller() }}{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro progress_bar(label, value, tone='green', suffix='%') %}
+<div class="meter-row">
+  <div class="meter-meta">
+    <span class="meter-label">{{ label }}</span>
+    <span class="meter-val mono">{{ value }}{{ suffix }}</span>
+  </div>
+  <div class="meter-track">
+    <div class="meter-fill tone-{{ tone }}" style="width: {{ value }}%"></div>
+  </div>
+</div>
+{% endmacro %}

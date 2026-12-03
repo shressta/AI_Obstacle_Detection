@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="panel">
+  {% call panel_header("Corridor A-04 Interactive Track Schematic", "Click any block segment to inspect interlock signals, speed limits, and active sensors") %}
+    <div class="flex-row">
+      {{ status_badge('CLEAR', 'green') }}
+      {{ status_badge('CAUTION SPEED', 'orange') }}
+      {{ status_badge('SIGNAL HOLD', 'red', true) }}
+    </div>
+  {% endcall %}
+
+  <div class="track-schematic-box">
+    <svg viewBox="0 0 1120 210" width="100%" height="200" style="min-width:780px;">
+      <!-- Mainline rail lines -->
+      <line x1="30" y1="80" x2="1090" y2="80" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+      <line x1="30" y1="125" x2="1090" y2="125" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+      <!-- Crossovers -->
+      <line x1="340" y1="80" x2="390" y2="125" stroke="#475569" stroke-width="3"/>
+      <line x1="740" y1="125" x2="790" y2="80" stroke="#475569" stroke-width="3"/>
+
+      {% set positions = [40, 215, 390, 565, 740, 915] %}
+      {% for seg in track_segments %}
+        {% set x = positions[loop.index0] %}
+        {% set color = '#10b981' if seg.status == 'clear' else ('#f97316' if seg.status == 'warning' else '#ef4444') %}
+        <g class="track-seg-node" style="cursor:pointer;"
+           onclick="RailGuard.selectTrackSegment('{{ seg.id }}', '{{ seg.name|e }}', '{{ seg.range }}', '{{ seg.status }}', '{{ seg.speed_limit }}', '{{ seg.weather }}', '{{ seg.interlock }}')">
+          <rect x="{{ x }}" y="73" width="160" height="14" rx="7" fill="{{ color }}" opacity="0.88"/>
+          <rect x="{{ x }}" y="118" width="160" height="14" rx="7" fill="{{ color }}" opacity="0.55"/>
+          <circle cx="{{ x + 80 }}" cy="42" r="14" fill="#0f172a" stroke="{{ color }}" stroke-width="2.5"/>
+          <text x="{{ x + 80 }}" y="46" text-anchor="middle" fill="#f1f5f9" font-size="10" font-family="JetBrains Mono" font-weight="700">{{ seg.id }}</text>
+          <text x="{{ x + 80 }}" y="162" text-anchor="middle" fill="#cbd5e1" font-size="11" font-family="Inter" font-weight="600">{{ seg.range }}</text>
+          <text x="{{ x + 80 }}" y="180" text-anchor="middle" fill="{{ color }}" font-size="10.5" font-family="JetBrains Mono">{{ seg.interlock }}</text>
+        </g>
+      {% endfor %}
+    </svg>
+  </div>
+</section>
+
+<section class="grid-12">
+  <div class="panel col-5" id="trackInspectorPanel">
+    {{ panel_header("Selected Block Inspector", "Live signal & clearance status", "SEG-B1", "red") }}
+    <div class="kv-grid" id="trackInspectorGrid">
+      <div class="kv-box"><div class="kv-label">Segment Name</div><div class="kv-val" id="inspSegName">Oakridge – Redwood Crossing</div></div>
+      <div class="kv-box"><div class="kv-label">Milepost Range</div><div class="kv-val mono" id="inspSegRange">MP 110 – MP 120</div></div>
+      <div class="kv-box"><div class="kv-label">Interlock Aspect</div><div class="kv-val text-red" id="inspSegInterlock">RED HOLD</div></div>
+      <div class="kv-box"><div class="kv-label">Authorized Speed</div><div class="kv-val mono" id="inspSegSpeed">0 km/h</div></div>
+    </div>
+    <div class="kv-box">
+      <div class="kv-label">Trackside Weather &amp; Rail Condition</div>
+      <div class="kv-val" id="inspSegWeather">Light Mist • 12°C</div>
+    </div>
+  </div>
+
+  <div class="panel col-7">
+    {{ panel_header("Corridor Sector Status Table", "All monitored track blocks") }}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Block ID</th><th>Corridor Section</th><th>Range</th><th>Speed Limit</th><th>Trains</th><th>Interlock</th></tr>
+        </thead>
+        <tbody>
+          {% for seg in track_segments %}
+          <tr>
+            <td class="mono" style="font-weight:700;color:var(--text-primary);">{{ seg.id }}</td>
+            <td>{{ seg.name }}</td>
+            <td class="mono">{{ seg.range }}</td>
+            <td class="mono">{{ seg.speed_limit }} km/h</td>
+            <td class="mono">{{ seg.active_trains }}</td>
+            <td>
+              {% if seg.status == 'clear' %}{{ status_badge(seg.interlock, 'green') }}
+              {% elif seg.status == 'warning' %}{{ status_badge(seg.interlock, 'orange') }}
+              {% else %}{{ status_badge(seg.interlock, 'red', true) }}{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

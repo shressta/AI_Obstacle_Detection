@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="grid-12">
+  <div class="panel col-5">
+    {{ panel_header("Emergency Braking Parameters", "Adjust train dynamics & rail adhesion to model stopping margin") }}
+    <div class="stack-md">
+      <div class="field">
+        <label class="field-label" for="simTrainType">Consist Profile</label>
+        <select id="simTrainType" class="select">
+          <option value="express" data-decel="1.15">Express Passenger (8-Car EMU)</option>
+          <option value="highspeed" data-decel="1.28">High-Speed Intercity</option>
+          <option value="freight" data-decel="0.62">Heavy Bulk Freight (4,200t)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="flex-between">
+          <label class="field-label" for="simSpeed">Train Speed</label>
+          <span class="mono text-blue" id="simSpeedVal">110 km/h</span>
+        </div>
+        <input type="range" id="simSpeed" class="range-slider" min="40" max="160" step="5" value="110">
+      </div>
+
+      <div class="field">
+        <div class="flex-between">
+          <label class="field-label" for="simObstacleDist">Obstacle Distance</label>
+          <span class="mono text-blue" id="simObstacleDistVal">650 m</span>
+        </div>
+        <input type="range" id="simObstacleDist" class="range-slider" min="150" max="1500" step="25" value="650">
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label class="field-label" for="simRailCondition">Rail Adhesion</label>
+          <select id="simRailCondition" class="select">
+            <option value="1.0">Dry Rail (μ = 0.25)</option>
+            <option value="0.78">Wet / Rain (μ = 0.18)</option>
+            <option value="0.58">Leaves / Frost (μ = 0.12)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="simGradient">Track Grade (%)</label>
+          <select id="simGradient" class="select">
+            <option value="0">Level (0.0%)</option>
+            <option value="-2.0">Downhill (-2.0%)</option>
+            <option value="2.0">Uphill (+2.0%)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="runBrakingSimBtn">Recalculate &amp; Animate Stop</button>
+    </div>
+  </div>
+
+  <div class="panel col-7">
+    {{ panel_header("Stopping Distance Telemetry", "Reaction + pneumatic lag + deceleration profile") }}
+    <div class="sim-result-banner safe" id="simBanner">
+      <div>
+        <div style="font-weight:700;font-size:15px;" id="simVerdictTitle">SAFE CLEARANCE MARGIN</div>
+        <div class="text-secondary" style="font-size:12.5px;" id="simVerdictDesc">Train halts prior to obstacle boundary.</div>
+      </div>
+      <span class="badge badge-green mono" id="simMarginBadge">+148 m MARGIN</span>
+    </div>
+
+    <div class="stats-grid-3">
+      <div class="kv-box">
+        <div class="kv-label">Reaction + Brake Build</div>
+        <div class="kv-val mono" id="simReactionDist">76 m</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-label">Total Stopping Distance</div>
+        <div class="kv-val mono text-orange" id="simTotalStopDist">502 m</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-label">Time to Full Halt</div>
+        <div class="kv-val mono text-blue" id="simStopTime">29.4 s</div>
+      </div>
+    </div>
+
+    <div class="braking-track-viz">
+      <div class="flex-between" style="font-size:11.5px;margin-bottom:8px;">
+        <span class="mono text-muted">0 m (Train Brake Initiation)</span>
+        <span class="mono text-red" id="simTrackEndLabel">Obstacle @ 650 m</span>
+      </div>
+      <svg viewBox="0 0 700 76" width="100%" height="76">
+        <line x1="16" y1="46" x2="684" y2="46" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+        <rect id="simStopBar" x="16" y="40" width="420" height="12" rx="6" fill="#10b981"/>
+        <circle id="simTrainMarker" cx="16" cy="24" r="9" fill="#38bdf8"/>
+        <rect id="simObstacleMarker" x="520" y="28" width="12" height="32" rx="3" fill="#ef4444"/>
+      </svg>
+    </div>
+
+    <div class="chart-box chart-box-sm">
+      <canvas id="brakingCurveChart"></canvas>
+    </div>
+  </div>
+</section>
+{% endblock %}

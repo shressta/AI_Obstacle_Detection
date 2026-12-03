@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="panel">
+  {% call panel_header("Emergency Alert Queue", "Filter, sort, acknowledge, or resolve corridor hazard incidents") %}
+    <div class="flex-row">
+      <button type="button" class="btn btn-sm btn-ghost" id="alertSortBtn" data-order="desc">
+        <i class="fa-solid fa-arrow-down-wide-short"></i> Sort: Newest
+      </button>
+      <div class="segmented" id="alertFilterGroup">
+        <button type="button" class="seg-btn active" data-filter="all">All ({{ alerts|length }})</button>
+        <button type="button" class="seg-btn" data-filter="critical">Critical</button>
+        <button type="button" class="seg-btn" data-filter="warning">Warning</button>
+        <button type="button" class="seg-btn" data-filter="resolved">Resolved</button>
+      </div>
+    </div>
+  {% endcall %}
+
+  <div class="table-wrap">
+    <table class="data-table" id="alertsTable">
+      <thead>
+        <tr>
+          <th>Incident</th>
+          <th>Severity</th>
+          <th>Location &amp; Camera</th>
+          <th>Train / TTC</th>
+          <th>Recommended Protocol</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr data-severity="{{ a.severity }}" data-alert-id="{{ a.id }}">
+          <td>
+            <div class="mono text-muted" style="font-size:11px;">{{ a.id }} • {{ a.timestamp }}</div>
+            <div style="font-weight:600;color:var(--text-primary);">{{ a.title }}</div>
+            <div class="text-muted" style="font-size:11px;">{{ a.object_class }} ({{ a.confidence }}%)</div>
+          </td>
+          <td>
+            {% if a.severity == 'critical' %}{{ status_badge('CRITICAL', 'red', true) }}
+            {% elif a.severity == 'warning' %}{{ status_badge('WARNING', 'orange') }}
+            {% else %}{{ status_badge('RESOLVED', 'green') }}{% endif %}
+          </td>
+          <td>
+            <div>{{ a.sector }}</div>
+            <div class="mono text-muted" style="font-size:11px;">{{ a.camera_id }} • {{ a.distance_m }}m</div>
+          </td>
+          <td class="mono">
+            <div>{{ a.train_id }}</div>
+            <div class="text-muted" style="font-size:11px;">TTC: {{ a.ttc_sec }}s</div>
+          </td>
+          <td style="max-width:240px;">{{ a.recommended_action }}</td>
+          <td><span class="badge badge-neutral mono alert-status-badge">{{ a.status }}</span></td>
+          <td>
+            <div class="flex-row">
+              <button type="button" class="btn btn-sm btn-warning-outline" onclick="RailGuard.updateAlertStatus('{{ a.id }}', 'Acknowledged', this)">Ack</button>
+              <button type="button" class="btn btn-sm btn-success-outline" onclick="RailGuard.updateAlertStatus('{{ a.id }}', 'Resolved', this)">Resolve</button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

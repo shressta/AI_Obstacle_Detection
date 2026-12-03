@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import stat_card, panel_header, status_badge, progress_bar %}
+
+{% block content %}
+<!-- 1. Six Primary Control-Room KPI Cards -->
+<section class="stats-grid-6" aria-label="Primary Railway Safety Telemetry">
+  {% for card in stats %}
+    {{ stat_card(card) }}
+  {% endfor %}
+</section>
+
+<!-- 2. Large Live Monitoring Placeholder + Railway Track Safety Status -->
+<section class="grid-12">
+  <div class="panel col-8">
+    {% call panel_header(
+      "Live Corridor Monitoring Feed",
+      "Primary trackside surveillance stream placeholder • Ready for Phase 2 OpenCV/RTSP binding",
+      icon_name="fa-solid fa-video"
+    ) %}
+      <div class="flex-row">
+        <select id="heroCameraSelect" class="select" style="padding:5px 10px;font-size:12px;" aria-label="Select Primary Feed">
+          {% for cam in live_cameras %}
+          <option value="{{ cam.id }}"
+                  data-name="{{ cam.name }}"
+                  data-milepost="{{ cam.milepost }}"
+                  data-type="{{ cam.type }}"
+                  data-res="{{ cam.resolution }}"
+                  data-fps="{{ cam.fps }}"
+                  data-latency="{{ cam.latency_ms }}"
+                  data-status="{{ cam.status }}"
+                  data-label="{{ cam.detection_label }}"
+                  data-conf="{{ cam.confidence }}"
+                  data-dist="{{ cam.distance_m }}">
+            {{ cam.id }} • {{ cam.name }}
+          </option>
+          {% endfor %}
+        </select>
+        <button type="button" class="btn btn-sm" id="heroThermalBtn"><i class="fa-solid fa-temperature-high"></i> Thermal</button>
+        <button type="button" class="btn btn-sm btn-primary" id="heroRoiBtn"><i class="fa-solid fa-draw-polygon"></i> ROI</button>
+        <button type="button" class="btn btn-sm" id="heroFullscreenBtn" title="Toggle Fullscreen Monitoring"><i class="fa-solid fa-expand"></i> Fullscreen</button>
+        <a href="{{ url_for('dashboard.live_monitoring') }}" class="btn btn-sm btn-ghost">Multi-View</a>
+      </div>
+    {% endcall %}
+
+    {% set fc = featured_camera %}
+    <div class="cctv-card cam-{{ fc.status }}" id="heroCctvCard">
+      <div class="cctv-viewport hero-cctv-viewport" id="heroCctvViewport">
+        <svg class="cctv-rails-svg" viewBox="0 0 960 420" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="trackGlow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(56,189,248,0.02)"/>
+              <stop offset="100%" stop-color="rgba(56,189,248,0.14)"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="135" x2="960" y2="135" stroke="rgba(148,163,184,0.18)" stroke-dasharray="6 6"/>
+          <polygon points="415,135 545,135 760,420 200,420" fill="url(#trackGlow)" stroke="rgba(56,189,248,0.42)" stroke-width="1.8" class="roi-polygon"/>
+          <line x1="440" y1="135" x2="275" y2="420" stroke="rgba(226,232,240,0.55)" stroke-width="3"/>
+          <line x1="520" y1="135" x2="685" y2="420" stroke="rgba(226,232,240,0.55)" stroke-width="3"/>
+          <line x1="402" y1="180" x2="558" y2="180" stroke="rgba(148,163,184,0.22)" stroke-width="2"/>
+          <line x1="372" y1="230" x2="588" y2="230" stroke="rgba(148,163,184,0.26)" stroke-width="3"/>
+          <line x1="335" y1="290" x2="625" y2="290" stroke="rgba(148,163,184,0.30)" stroke-width="4"/>
+          <line x1="292" y1="360" x2="668" y2="360" stroke="rgba(148,163,184,0.34)" stroke-width="5"/>
+        </svg>
+        <div class="cctv-scanlines"></div>
+
+        <div class="bbox-overlay {% if fc.status == 'warning' %}bbox-warning{% elif fc.status == 'online' %}bbox-safe{% endif %}"
+             id="heroBbox"
+             style="left: 39%; top: 41%; width: 22%; height: 29%;">
+          <span class="bbox-label mono" id="heroBboxLabel">{{ fc.detection_label }} • {{ fc.confidence }}%</span>
+        </div>
+
+        <div class="cctv-hud-top mono">
+          <span class="hud-tag" id="heroHudTitle"><i class="fa-solid fa-circle text-red" style="font-size:8px;margin-right:6px;"></i>{{ fc.id }} • {{ fc.name }} ({{ fc.milepost }})</span>
+          <div class="flex-row" style="gap:6px;">
+            <span id="heroHudBadge">{{ status_badge('LIVE • OBSTRUCTION', 'red', true) }}</span>
+            <button type="button" class="cctv-fullscreen-btn" id="heroHudFullscreenBtn" title="Fullscreen Video"><i class="fa-solid fa-expand"></i></button>
+          </div>
+        </div>
+
+        <div class="cctv-hud-bottom mono">
+          <span class="hud-tag" id="heroHudSpec">{{ fc.type }} • {{ fc.resolution }} • AI Standby UI</span>
+          <span class="hud-tag" id="heroHudTelemetry">{{ fc.fps }} FPS • Latency {{ fc.latency_ms }}ms • Dist {{ fc.distance_m }}m</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Railway Track Safety Status -->
+  <div class="panel col-4">
+    {% call panel_header("Railway Track Safety Status", "Block interlocks & speed envelopes", "2 HOLDS", "orange", "fa-solid fa-road") %}
+      <a href="{{ url_for('dashboard.track_safety') }}" class="btn btn-sm btn-ghost">Schematic</a>
+    {% endcall %}
+    <div class="stack-md">
+      {{ progress_bar("Safe Track Clearance", 88.5, "green") }}
+      {{ progress_bar("Signal Interlock Readiness", 100, "blue") }}
+      {{ progress_bar("Thermal Corridor Visibility", 79.0, "orange") }}
+
+      <div class="divider"></div>
+      <div class="stack-sm">
+        {% for seg in track_segments %}
+        <div class="flex-between" style="padding:8px 10px;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border-subtle);">
+          <div>
+            <div style="font-size:12px;font-weight:600;">{{ seg.id }} <span class="text-muted mono">({{ seg.range }})</span></div>
+            <div style="font-size:11px;" class="text-muted">{{ seg.name }}</div>
+          </div>
+          {% if seg.status == 'clear' %}
+            {{ status_badge(seg.interlock, 'green') }}
+          {% elif seg.status == 'warning' %}
+            {{ status_badge('40 KM/H', 'orange') }}
+          {% else %}
+            {{ status_badge('HOLD', 'red', true) }}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Detection Activity Chart & Object Classification Chart -->
+<section class="grid-12">
+  <div class="panel col-8">
+    {% call panel_header("Detection Activity", "Total obstacle detections vs critical hazard escalations", icon_name="fa-solid fa-chart-area") %}
+      <div class="segmented" id="activityRangeSwitch" role="group" aria-label="Activity Timeframe">
+        <button type="button" class="seg-btn active" data-range="1H">1H</button>
+        <button type="button" class="seg-btn" data-range="24H">24H</button>
+        <button type="button" class="seg-btn" data-range="7D">7D</button>
+      </div>
+    {% endcall %}
+    <div class="chart-box">
+      <canvas id="detectionActivityChart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel col-4">
+    {{ panel_header("Object Classification", "24h obstacle distribution by AI class", "YOLOv8x", "blue", "fa-solid fa-chart-pie") }}
+    <div class="chart-box chart-box-sm">
+      <canvas id="objectClassificationChart"></canvas>
+    </div>
+    <div class="kv-grid">
+      <div class="kv-box">
+        <div class="kv-label">Top Intrusion Class</div>
+        <div class="kv-val text-red">Vehicles (412)</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-label">Mean AI Confidence</div>
+        <div class="kv-val mono text-green">96.4%</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Recent Obstacle Detections & Emergency Alerts Panel -->
+<section class="grid-12">
+  <div class="panel col-7">
+    {% call panel_header("Recent Obstacle Detections", "Latest verified objects inside railway clearance ROI", icon_name="fa-solid fa-crosshairs") %}
+      <a href="{{ url_for('dashboard.detection_history') }}" class="btn btn-sm btn-ghost">Full Log</a>
+    {% endcall %}
+    <div class="table-wrap">
+      <table class="data-table" id="recentDetectionsTable">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Camera / Sector</th>
+            <th>Object Class</th>
+            <th>Conf.</th>
+            <th>Dist.</th>
+            <th>Risk</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in recent_detections %}
+          <tr>
+            <td>
+              <div class="mono" style="font-weight:700;color:var(--text-primary);">{{ row.event_id }}</div>
+              <div class="mono text-muted" style="font-size:10.5px;">{{ row.timestamp[-8:] }}</div>
+            </td>
+            <td><span class="mono">{{ row.camera }}</span> • {{ row.sector }}</td>
+            <td style="font-weight:600;color:var(--text-primary);">{{ row.class_name }}</td>
+            <td class="mono">{{ row.confidence }}%</td>
+            <td class="mono">{{ row.distance_m }}m</td>
+            <td>
+              {% if row.risk == 'Critical' %}{{ status_badge('CRIT', 'red') }}
+              {% elif row.risk == 'Warning' %}{{ status_badge('WARN', 'orange') }}
+              {% else %}{{ status_badge('LOW', 'green') }}{% endif %}
+            </td>
+            <td>{{ row.action }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel col-5">
+    {% call panel_header("Emergency Alerts Panel", "Active hazard escalations requiring verification", active_critical_count ~ " Critical", "red", "fa-solid fa-triangle-exclamation") %}
+      <a href="{{ url_for('dashboard.emergency_alerts') }}" class="btn btn-sm btn-ghost">Manage All</a>
+    {% endcall %}
+    <div class="alert-list">
+      {% for alert in alerts %}
+      <div class="alert-item severity-{{ alert.severity }}" data-alert-row="{{ alert.id }}">
+        <div>
+          <div class="flex-row">
+            {{ status_badge(alert.severity|upper, 'red' if alert.severity=='critical' else ('orange' if alert.severity=='warning' else 'green'), alert.severity=='critical') }}
+            <span class="mono text-muted" style="font-size:11px;">{{ alert.id }} • {{ alert.timestamp }}</span>
+          </div>
+          <div class="alert-item-title" style="margin-top:5px;">{{ alert.title }}</div>
+          <div class="alert-item-meta">{{ alert.sector }} • {{ alert.camera_id }} • TTC: <span class="mono">{{ alert.ttc_sec }}s</span> • Train: <span class="mono">{{ alert.train_id }}</span></div>
+        </div>
+        <div class="stack-sm" style="align-items:flex-end;">
+          <span class="badge badge-neutral mono">{{ alert.status }}</span>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="RailGuard.inspectAlert('{{ alert.id }}', '{{ alert.title|e }}', '{{ alert.recommended_action|e }}', '{{ alert.sector }}', '{{ alert.train_id }}')">Inspect</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 5. Detection Confidence Trends, Critical vs Normal Alerts & System Monitoring -->
+<section class="grid-12">
+  <div class="panel col-4">
+    {{ panel_header("Critical vs Normal Alerts", "Active escalation ratio across corridor", icon_name="fa-solid fa-bell") }}
+    <div class="chart-box chart-box-sm">
+      <canvas id="alertSeverityChart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel col-4">
+    {{ panel_header("Detection Confidence Trend", "Rolling AI confidence % across detection frames", icon_name="fa-solid fa-bullseye") }}
+    <div class="chart-box chart-box-sm">
+      <canvas id="confidenceTrendChart"></canvas>
+    </div>
+  </div>
+
+  <div class="panel col-4">
+    {% call panel_header("System & Model Monitoring", "Live inference telemetry (5s refresh)", "API SYNC", "blue", "fa-solid fa-server") %}
+      <span class="badge badge-neutral mono" id="apiSyncIndicator">SYNCED</span>
+    {% endcall %}
+    <div class="kv-grid">
+      <div class="kv-box">
+        <div class="kv-label">Inference FPS</div>
+        <div class="kv-val mono text-blue" id="sysFpsVal">58.2 FPS</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-label">Model Status</div>
+        <div class="kv-val text-green" id="sysModelStatus">Standby UI</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-label">CPU Utilization</div>
+        <div class="kv-val mono" id="sysCpuVal">47.0%</div>
+      </div>
+      <div class="kv-box">
+        <div class="kv-label">RAM Utilization</div>
+        <div class="kv-val mono" id="sysRamVal">60.5%</div>
+      </div>
+    </div>
+    <div class="kv-box flex-between">
+      <span class="kv-label">Camera Link Summary</span>
+      <span class="mono text-green" style="font-weight:700;" id="sysCamSummary">9 / 10 Online</span>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Camera Connection Status -->
+<section class="panel" id="cameraStatusSection">
+  {% call panel_header("Camera Connection Status", "Corridor optical, thermal FLIR, and LiDAR-fusion stream health", "22 / 24 Online", "green", "fa-solid fa-network-wired") %}
+    <a href="{{ url_for('dashboard.camera_management') }}" class="btn btn-sm btn-ghost">Manage Fleet</a>
+  {% endcall %}
+  <div class="stats-grid-4">
+    {% for cam in cameras %}
+    <div class="camera-mini-card">
+      <div class="camera-mini-top">
+        <span class="mono" style="font-size:12px;font-weight:700;">{{ cam.id }} <span class="text-muted">• {{ cam.milepost }}</span></span>
+        {% if cam.status == 'online' %}
+          {{ status_badge('ONLINE', 'green') }}
+        {% elif cam.status == 'critical' %}
+          {{ status_badge('ALERT', 'red', true) }}
+        {% elif cam.status == 'warning' or cam.status == 'degraded' %}
+          {{ status_badge(cam.status|upper, 'orange') }}
+        {% else %}
+          {{ status_badge('OFFLINE', 'neutral') }}
+        {% endif %}
+      </div>
+      <div class="camera-mini-name" title="{{ cam.name }}">{{ cam.name }}</div>
+      <div class="camera-mini-meta mono">
+        <span>{{ cam.type }}</span>
+        <span>{{ cam.fps }} FPS • {{ cam.bitrate }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script id="overviewDataPayload" type="application/json">
+  {{ {"activity": activity_data, "classification": classification_data}|tojson }}
+</script>
+{% endblock %}

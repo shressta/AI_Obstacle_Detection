@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<!-- Top Monitoring Control Bar -->
+<section class="panel">
+  {% call panel_header(
+    "Monitoring Session Controls",
+    "Control OpenCV/YOLO surveillance stream lifecycle and WebSocket telemetry link",
+    icon_name="fa-solid fa-sliders"
+  ) %}
+    <div class="flex-row">
+      <span class="badge badge-neutral mono" id="wsStatusBadge"><span class="pulse-dot dot-orange"></span>WS: STANDBY</span>
+      <button type="button" class="btn btn-sm btn-primary" id="ctrlStartBtn"><i class="fa-solid fa-play"></i> Start Monitoring</button>
+      <button type="button" class="btn btn-sm btn-warning-outline" id="ctrlPauseBtn" disabled><i class="fa-solid fa-pause"></i> Pause</button>
+      <button type="button" class="btn btn-sm btn-success-outline" id="ctrlResumeBtn" disabled><i class="fa-solid fa-forward-step"></i> Resume</button>
+      <button type="button" class="btn btn-sm btn-danger-outline" id="ctrlStopBtn" disabled><i class="fa-solid fa-stop"></i> Stop</button>
+      <button type="button" class="btn btn-sm" id="ctrlReconnectBtn"><i class="fa-solid fa-rotate"></i> Reconnect Camera</button>
+    </div>
+  {% endcall %}
+</section>
+
+<!-- Main Surveillance Stage + Detection & Track Safety Side Panels -->
+<section class="grid-12">
+  <!-- 1 & 2: Live Video Monitoring + YOLO Detection Overlay -->
+  <div class="panel col-8">
+    {% set active_cam = cameras[0] %}
+    {% call panel_header(
+      "Live Railway Surveillance Feed",
+      "HTML5 video & Flask MJPEG stream container with YOLO bounding-box overlay",
+      icon_name="fa-solid fa-video"
+    ) %}
+      <div class="flex-row">
+        <button type="button" class="btn btn-sm" id="toggleOverlaySchemaBtn" title="Preview YOLO bounding-box overlay layout without live video">
+          <i class="fa-solid fa-vector-square"></i> Preview Overlay Schema
+        </button>
+        <button type="button" class="btn btn-sm" id="monPlayBtn" title="Play Stream"><i class="fa-solid fa-play"></i></button>
+        <button type="button" class="btn btn-sm" id="monPauseBtn" title="Pause Stream"><i class="fa-solid fa-pause"></i></button>
+        <button type="button" class="btn btn-sm" id="monReconnectBtn" title="Reconnect Stream"><i class="fa-solid fa-plug-circle-bolt"></i></button>
+        <button type="button" class="btn btn-sm btn-primary" id="monFullscreenBtn" title="Fullscreen Viewing"><i class="fa-solid fa-expand"></i> Fullscreen</button>
+      </div>
+    {% endcall %}
+
+    <div class="monitoring-stage" id="monitoringStage">
+      <!-- HTML5 Video Element (HLS / WebRTC / MP4 stream ready) -->
+      <video id="liveMonitorVideo" class="monitoring-video" playsinline muted controlslist="nodownload"></video>
+      <!-- Flask OpenCV MJPEG Stream Slot (shown when Flask /video_feed/<id> is connected) -->
+      <img id="liveMonitorStreamImg" class="monitoring-stream-img" alt="Live Railway Camera Stream" hidden>
+
+      <!-- Honest Standby Placeholder when no camera stream is connected -->
+      <div class="monitoring-standby" id="monitoringStandby">
+        <div class="monitoring-standby-icon"><i class="fa-solid fa-video-slash"></i></div>
+        <div style="font-size:15px;font-weight:700;" id="standbyTitle">No Live Video Stream Connected ({{ active_cam.slot }})</div>
+        <div class="text-secondary" style="max-width:460px;font-size:12.5px;" id="standbyDesc">
+          Placeholder ready for Flask OpenCV stream at <span class="mono text-blue">{{ active_cam.stream_url }}</span> and WebSocket detections at <span class="mono text-blue">/ws/detections</span>.
+        </div>
+        <div class="badge badge-neutral mono">NO SIMULATED VIDEO • BACKEND UNLINKED</div>
+      </div>
+
+      <!-- 2. YOLO Bounding-Box Overlay Layer -->
+      <div class="yolo-overlay-layer" id="yoloOverlayLayer" aria-label="YOLO Detection Bounding Box Overlay"></div>
+
+      <!-- Top & Bottom Stream HUD -->
+      <div class="monitoring-hud-top mono">
+        <span class="hud-tag" id="monCamIdLoc">
+          <i class="fa-solid fa-location-dot text-blue" style="margin-right:6px;"></i>{{ active_cam.id }} • {{ active_cam.name }} ({{ active_cam.location }})
+        </span>
+        <span id="monStatusBadge">{{ status_badge('STANDBY', 'orange') }}</span>
+      </div>
+
+      <div class="monitoring-hud-bottom mono">
+        <span class="hud-tag" id="monTimestamp"><i class="fa-regular fa-clock" style="margin-right:5px;"></i>--:--:--</span>
+        <span class="hud-tag" id="monFps">0.0 FPS • {{ active_cam.resolution }}</span>
+      </div>
+    </div>
+
+    <!-- 3. Camera Management (Camera 01, Camera 02, Camera 03) -->
+    <div>
+      <div class="flex-between" style="margin-bottom:10px;">
+        <span class="field-label"><i class="fa-solid fa-camera text-blue" style="margin-right:6px;"></i>Camera Feed Selector &amp; Connection Info</span>
+        <a href="{{ url_for('dashboard.camera_management') }}" class="btn btn-sm btn-ghost">All Corridor Cameras</a>
+      </div>
+      <div class="cam-selector-grid" id="cameraSelectorGrid">
+        {% for cam in cameras %}
+        <button type="button"
+                class="cam-selector-card {% if loop.first %}selected{% endif %}"
+                data-cam-id="{{ cam.id }}"
+                data-cam-slot="{{ cam.slot }}"
+                data-cam-name="{{ cam.name }}"
+                data-cam-location="{{ cam.location }}"
+                data-cam-stream="{{ cam.stream_url }}"
+                data-cam-protocol="{{ cam.protocol }}"
+                data-cam-res="{{ cam.resolution }}"
+                data-cam-status="{{ cam.status }}">
+          <div class="flex-between" style="width:100%;">
+            <strong class="mono" style="font-size:12px;">{{ cam.slot }} ({{ cam.id }})</strong>
+            {% if cam.status == 'online' %}
+              {{ status_badge('ONLINE', 'green') }}
+            {% elif cam.status == 'standby' %}
+              {{ status_badge('UNCONNECTED', 'orange') }}
+            {% else %}
+              {{ status_badge('OFFLINE', 'red') }}
+            {% endif %}
+          </div>
+          <div style="font-size:12.5px;font-weight:600;">{{ cam.name }}</div>
+          <div class="text-muted mono" style="font-size:11px;">{{ cam.location }} • {{ cam.protocol }}</div>
+          <div class="text-muted mono" style="font-size:10.5px;">Endpoint: {{ cam.stream_url }}</div>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: 4. Detection Information Panel & 5. Railway Track Safety -->
+  <div class="col-4 stack-md">
+    <div class="panel">
+      {{ panel_header("Detection Information", "Live frame object counts & confidence", "0 ACTIVE", "neutral", "fa-solid fa-microchip") }}
+      <div class="kv-grid">
+        <div class="kv-box">
+          <div class="kv-label">Total Detected Objects</div>
+          <div class="kv-val mono text-blue" id="detTotalCount">0</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Average Confidence</div>
+          <div class="kv-val mono text-green" id="detAvgConf">0.0%</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label"><i class="fa-solid fa-person" style="margin-right:4px;"></i>Person Count</div>
+          <div class="kv-val mono" id="detPersonCount">0</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label"><i class="fa-solid fa-car" style="margin-right:4px;"></i>Vehicle Count</div>
+          <div class="kv-val mono" id="detVehicleCount">0</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label"><i class="fa-solid fa-paw" style="margin-right:4px;"></i>Animal Count</div>
+          <div class="kv-val mono" id="detAnimalCount">0</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label"><i class="fa-solid fa-cubes" style="margin-right:4px;"></i>Other Obstacles</div>
+          <div class="kv-val mono" id="detOtherCount">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      {{ panel_header("Railway Track Safety", "Real-time track clearance evaluation", icon_name="fa-solid fa-shield-halved") }}
+      <div class="track-safety-pill" id="trackSafetyBanner">
+        <div>
+          <div class="text-muted" style="font-size:11px;">CORRIDOR TRACK STATUS</div>
+          <div style="font-size:18px;font-weight:700;" class="mono" id="trackSafetyState">SAFE</div>
+        </div>
+        <span class="badge badge-green mono" id="trackSafetyBadge">CLEAR</span>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv-box">
+          <div class="kv-label">On-Track Obstacles</div>
+          <div class="kv-val mono text-red" id="onTrackCount">0</div>
+        </div>
+        <div class="kv-box">
+          <div class="kv-label">Off-Track Objects</div>
+          <div class="kv-val mono text-orange" id="offTrackCount">0</div>
+        </div>
+      </div>
+
+      <div class="kv-box">
+        <div class="kv-label">Latest Detection Information</div>
+        <div style="font-size:12.5px;margin-top:4px;" id="latestDetectionInfo" class="text-secondary">
+          Awaiting live YOLO detection frame from backend stream.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      {{ panel_header("Selected Camera Connection", "Stream & backend hook parameters", icon_name="fa-solid fa-network-wired") }}
+      <div class="stack-sm mono" style="font-size:12px;">
+        <div class="flex-between"><span class="text-muted">Camera ID</span><span id="connCamId">{{ active_cam.id }}</span></div>
+        <div class="flex-between"><span class="text-muted">Flask Stream Route</span><span class="text-blue" id="connStreamUrl">{{ active_cam.stream_url }}</span></div>
+        <div class="flex-between"><span class="text-muted">Protocol</span><span id="connProtocol">{{ active_cam.protocol }}</span></div>
+        <div class="flex-between"><span class="text-muted">Resolution</span><span id="connResolution">{{ active_cam.resolution }}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Event Log -->
+<section class="panel">
+  {% call panel_header(
+    "Detection Event Log",
+    "Chronological YOLO obstacle detections (live stream events append automatically when connected)",
+    "SAMPLE PREVIEW",
+    "neutral",
+    "fa-solid fa-list-check"
+  ) %}
+    <button type="button" class="btn btn-sm btn-ghost" id="clearEventLogBtn"><i class="fa-solid fa-trash-can"></i> Clear View</button>
+  {% endcall %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Object Classification</th>
+          <th>Confidence Score</th>
+          <th>Track Position</th>
+          <th>Risk Level</th>
+          <th>Source</th>
+        </tr>
+      </thead>
+      <tbody id="monitoringEventLogBody">
+        {% for ev in event_logs %}
+        <tr>
+          <td class="mono">{{ ev.timestamp }}</td>
+          <td style="font-weight:600;color:var(--text-primary);">{{ ev.class_name }}</td>
+          <td class="mono">{{ ev.confidence }}%</td>
+          <td>{{ ev.sector }} • {{ ev.distance_m }}m</td>
+          <td>
+            {% if ev.risk == 'Critical' %}{{ status_badge('DANGER', 'red') }}
+            {% elif ev.risk == 'Warning' %}{{ status_badge('WARNING', 'orange') }}
+            {% else %}{{ status_badge('SAFE', 'green') }}{% endif %}
+          </td>
+          <td><span class="badge badge-neutral mono">Sample Record</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/monitoring.js') }}" defer></script>
+{% endblock %}

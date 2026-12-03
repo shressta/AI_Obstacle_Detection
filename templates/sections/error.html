@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import status_badge %}
+
+{% block content %}
+<section class="panel" style="max-width:680px;margin:24px auto;padding:28px;">
+  <div class="flex-between">
+    {{ status_badge('HTTP ' ~ status_code, 'red' if status_code >= 500 else 'orange', true) }}
+    <span class="mono text-muted">RAILGUARD CONTROL ROOM</span>
+  </div>
+  <h2 style="margin:6px 0 0;font-size:22px;">{{ error_title }}</h2>
+  <p class="text-secondary" style="margin:4px 0 10px;">{{ error_message }}</p>
+  <div class="kv-box">
+    <div class="kv-label">Requested Path</div>
+    <div class="kv-val mono">{{ request_path }}</div>
+  </div>
+  <div class="flex-row" style="margin-top:8px;">
+    <a href="{{ url_for('dashboard.overview') }}" class="btn btn-primary">Return to Dashboard Overview</a>
+    <a href="{{ url_for('dashboard.live_monitoring') }}" class="btn btn-ghost">Open Live Monitoring</a>
+  </div>
+</section>
+{% endblock %}

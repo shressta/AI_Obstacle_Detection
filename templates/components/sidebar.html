@@ -1,0 +1,54 @@
+{% from "components/macros.html" import icon %}
+
+<aside class="sidebar" id="sidebar" aria-label="Primary Railway Safety Navigation">
+  <div class="sidebar-brand">
+    <a href="{{ url_for('dashboard.overview') }}" class="brand-link">
+      <span class="brand-emblem">
+        <i class="fa-solid fa-train-subway" aria-hidden="true"></i>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">RAILGUARD <span class="brand-ai">AI</span></span>
+        <span class="brand-sub">RAILWAY SAFETY CONTROL</span>
+      </span>
+    </a>
+    <button class="icon-btn sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+      <i class="fa-solid fa-chevron-left" style="font-size:12px;" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <div class="sidebar-corridor-pill">
+    <span class="pulse-dot dot-green"></span>
+    <span class="corridor-text">CORRIDOR A-04 • ARMED</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% for group in nav_groups %}
+      <div class="nav-group">
+        <div class="nav-group-label">{{ group.label }}</div>
+        {% for item in group['items'] %}
+          {% set is_active = (active_nav == item.id) %}
+          <a href="{{ url_for(item.endpoint) }}" class="nav-link {% if is_active %}active{% endif %}" title="{{ item.label }}">
+            <span class="nav-icon">{{ icon(item.icon, 15) }}</span>
+            <span class="nav-label">{{ item.label }}</span>
+            {% if item.id == 'emergency_alerts' %}
+              <span class="nav-badge badge-red" id="sidebarAlertBadge">{{ active_critical_count }}</span>
+            {% elif item.badge %}
+              <span class="nav-badge badge-{{ item.badge_tone }}">{{ item.badge }}</span>
+            {% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('dashboard.system_health') }}" class="operator-card" style="text-decoration:none;color:inherit;" title="System Health Monitoring">
+      <div class="operator-avatar"><i class="fa-solid fa-server" aria-hidden="true"></i></div>
+      <div class="operator-info">
+        <div class="operator-name">System Health</div>
+        <div class="operator-role mono text-green">4 Edge Nodes Nominal</div>
+      </div>
+      <span class="status-dot dot-green"></span>
+    </a>
+  </div>
+</aside>

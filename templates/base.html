@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title }} — RailGuard AI Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="control-room-body" data-active-nav="{{ active_nav }}">
+  <div class="app-shell" id="appShell">
+    {% include "components/sidebar.html" %}
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="main-column">
+      {% include "components/topbar.html" %}
+
+      <main class="main-content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="control-footer">
+        <span>RailGuard AI Railway Safety &amp; Obstacle Detection Control Center</span>
+        <span class="mono">Phase 1 UI • Sample Telemetry Mode • Detection Backend Unlinked</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Reusable Modal Shell -->
+  <div class="modal-overlay" id="globalModal" hidden aria-modal="true" role="dialog">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="globalModalTitle">Inspection</h3>
+        <button type="button" class="icon-btn" id="globalModalClose" aria-label="Close modal">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="globalModalBody"></div>
+      <div class="modal-footer" id="globalModalFooter">
+        <button type="button" class="btn btn-ghost" onclick="RailGuard.closeModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge %}
+
+{% block content %}
+<section class="stats-grid-4">
+  <div class="stat-card tone-red">
+    <div class="stat-card-top"><span class="stat-label">Highest Collision Risk</span>{{ status_badge('CRITICAL', 'red', true) }}</div>
+    <div class="stat-value mono text-red">94 / 100</div>
+    <div class="stat-footer"><span class="stat-subtext">EXP-408 approaching Stalled Truck (420m)</span></div>
+  </div>
+  <div class="stat-card tone-orange">
+    <div class="stat-card-top"><span class="stat-label">Shortest TTC</span>{{ status_badge('URGENT', 'orange') }}</div>
+    <div class="stat-value mono text-orange">14.2 s</div>
+    <div class="stat-footer"><span class="stat-subtext">Auto-Braking Advisory Active on Track 1</span></div>
+  </div>
+  <div class="stat-card tone-blue">
+    <div class="stat-card-top"><span class="stat-label">Active Tracked Trains</span>{{ status_badge('TELEMETRY', 'blue') }}</div>
+    <div class="stat-value mono">4</div>
+    <div class="stat-footer"><span class="stat-subtext">PTC / ETCS speed feed synchronized</span></div>
+  </div>
+  <div class="stat-card tone-green">
+    <div class="stat-card-top"><span class="stat-label">Braking Margin Alerts</span>{{ status_badge('2 SAFE', 'green') }}</div>
+    <div class="stat-value mono">2 / 4</div>
+    <div class="stat-footer"><span class="stat-subtext">2 trains require immediate speed reduction</span></div>
+  </div>
+</section>
+
+<section class="grid-12">
+  <div class="panel col-7">
+    {{ panel_header("Active Train-to-Obstacle Risk Matrix", "Real-time Time-to-Collision (TTC) vs required stopping distance") }}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Train</th><th>Track</th><th>Speed</th><th>Obstacle</th><th>Distance / Stop Req</th><th>TTC</th><th>Risk</th></tr>
+        </thead>
+        <tbody>
+          {% for r in risks %}
+          <tr>
+            <td>
+              <div style="font-weight:700;color:var(--text-primary);">{{ r.train_id }}</div>
+              <div class="text-muted" style="font-size:11px;">{{ r.train_name }}</div>
+            </td>
+            <td>{{ r.track }}</td>
+            <td class="mono">{{ r.speed_kmh }} km/h</td>
+            <td>{{ r.obstacle }}</td>
+            <td class="mono">
+              <span>{{ r.distance_m }}m</span> /
+              <span class="{% if r.stopping_dist_m > r.distance_m %}text-red{% else %}text-green{% endif %}">{{ r.stopping_dist_m }}m</span>
+            </td>
+            <td class="mono">{{ r.ttc_sec }}s</td>
+            <td>
+              {% if r.status == 'critical' %}{{ status_badge(r.risk_score ~ '% CRIT', 'red', true) }}
+              {% elif r.status == 'warning' %}{{ status_badge(r.risk_score ~ '% WARN', 'orange') }}
+              {% else %}{{ status_badge(r.risk_score ~ '% SAFE', 'green') }}{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel col-5">
+    {{ panel_header("Predictive Risk Trajectory", "Projected risk score over next 60 seconds without intervention") }}
+    <div class="chart-box">
+      <canvas id="collisionRiskChart"></canvas>
+    </div>
+  </div>
+</section>
+{% endblock %}

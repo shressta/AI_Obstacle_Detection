@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "components/macros.html" import panel_header, status_badge, progress_bar %}
+
+{% block content %}
+<section class="stats-grid-4">
+  <div class="stat-card tone-blue">
+    <div class="stat-card-top"><span class="stat-label">Active AI Model</span>{{ status_badge('STANDBY UI', 'blue') }}</div>
+    <div class="stat-value mono">YOLOv8x-Rail</div>
+    <div class="stat-footer"><span class="stat-subtext">Weights v4.2 • TensorRT FP16 Engine Ready</span></div>
+  </div>
+  <div class="stat-card tone-green">
+    <div class="stat-card-top"><span class="stat-label">mAP@0.50 Validation</span>{{ status_badge('NOMINAL', 'green') }}</div>
+    <div class="stat-value mono">96.8%</div>
+    <div class="stat-footer"><span class="stat-subtext">Tested across Day / Night / Fog rail dataset</span></div>
+  </div>
+  <div class="stat-card tone-orange">
+    <div class="stat-card-top"><span class="stat-label">False Positive Rate</span>{{ status_badge('LOW', 'green') }}</div>
+    <div class="stat-value mono">0.41%</div>
+    <div class="stat-footer"><span class="stat-subtext">Temporal 5-frame persistence filter active</span></div>
+  </div>
+  <div class="stat-card tone-blue">
+    <div class="stat-card-top"><span class="stat-label">Inference Latency</span>{{ status_badge('58.2 FPS', 'green') }}</div>
+    <div class="stat-value mono">17.1 ms</div>
+    <div class="stat-footer"><span class="stat-subtext">Preprocess 2.1ms • Forward 12.4ms • NMS 2.6ms</span></div>
+  </div>
+</section>
+
+<section class="grid-12">
+  <div class="panel col-5">
+    {{ panel_header("Inference Threshold Calibration", "Tune UI simulation parameters before backend integration") }}
+    <div class="stack-md">
+      <div class="field">
+        <div class="flex-between">
+          <label class="field-label" for="confThresholdSlider">Confidence Threshold</label>
+          <span class="mono text-blue" id="confThresholdVal">0.72</span>
+        </div>
+        <input type="range" min="0.30" max="0.95" step="0.01" value="0.72" id="confThresholdSlider" class="range-slider">
+      </div>
+      <div class="field">
+        <div class="flex-between">
+          <label class="field-label" for="iouThresholdSlider">NMS IoU Overlap</label>
+          <span class="mono text-blue" id="iouThresholdVal">0.45</span>
+        </div>
+        <input type="range" min="0.20" max="0.80" step="0.05" value="0.45" id="iouThresholdSlider" class="range-slider">
+      </div>
+      <div class="field">
+        <div class="flex-between">
+          <label class="field-label" for="persistenceFramesSlider">Alert Persistence Frames</label>
+          <span class="mono text-blue" id="persistenceFramesVal">5 frames</span>
+        </div>
+        <input type="range" min="1" max="15" step="1" value="5" id="persistenceFramesSlider" class="range-slider">
+      </div>
+
+      <div class="divider"></div>
+      <div class="flex-between">
+        <div>
+          <div style="font-weight:600;font-size:13px;">Track-Corridor Polygon Masking</div>
+          <div class="text-muted" style="font-size:11.5px;">Ignore objects outside railway clearance envelope</div>
+        </div>
+        <label class="switch"><input type="checkbox" checked onchange="RailGuard.showToast('ROI masking preference updated', 'green')"><span class="switch-slider"></span></label>
+      </div>
+      <div class="flex-between">
+        <div>
+          <div style="font-weight:600;font-size:13px;">Thermal + Optical Late Fusion</div>
+          <div class="text-muted" style="font-size:11.5px;">Boost night &amp; fog recall using FLIR channel</div>
+        </div>
+        <label class="switch"><input type="checkbox" checked onchange="RailGuard.showToast('Sensor fusion preference updated', 'green')"><span class="switch-slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel col-7">
+    {{ panel_header("Class Detection Performance & Toggles", "Per-class validation accuracy and active alert triggers") }}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Obstacle Class</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1 Score</th>
+            <th>Risk Tier</th>
+            <th>Enabled</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cls in ai_classes %}
+          <tr>
+            <td style="font-weight:600;color:var(--text-primary);">{{ cls.name }}</td>
+            <td class="mono">{{ cls.precision }}%</td>
+            <td class="mono">{{ cls.recall }}%</td>
+            <td class="mono text-green">{{ cls.f1 }}%</td>
+            <td>
+              {% if cls.priority == 'Critical' %}
+                {{ status_badge('CRITICAL', 'red') }}
+              {% elif cls.priority == 'High' %}
+                {{ status_badge('HIGH', 'orange') }}
+              {% else %}
+                {{ status_badge('ADVISORY', 'blue') }}
+              {% endif %}
+            </td>
+            <td>
+              <label class="switch">
+                <input type="checkbox" {% if cls.enabled %}checked{% endif %} onchange="RailGuard.showToast('Class {{ cls.name }} detection toggled', 'blue')">
+                <span class="switch-slider"></span>
+              </label>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel col-12">
+    {{ panel_header("Confidence Distribution Across Classes", "Sample evaluation histogram across recent 2,500 frames") }}
+    <div class="chart-box chart-box-sm">
+      <canvas id="aiConfidenceChart"></canvas>
+    </div>
+  </div>
+</section>
+{% endblock %}
